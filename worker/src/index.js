@@ -126,6 +126,14 @@ export default {
       }
       if (sess.must_change) return json({ error: "must_change" }, 403);
 
+      if (req.method === "GET" && parts[1] === "pages" && parts[2]) {
+        const pid = decodeURIComponent(parts[2]).slice(0, 60);
+        let r = { results: [] };
+        try { r = await env.DB.prepare("SELECT body FROM page_chunks WHERE id = ? ORDER BY seq").bind(pid).all(); } catch (e) {}
+        if (!r.results.length) return json({ error: "not_found" }, 404);
+        return json({ id: pid, html: r.results.map((x) => x.body).join("") });
+      }
+
       if (req.method === "GET" && parts[1] === "data") {
         const g = await env.DB.prepare("SELECT * FROM groups ORDER BY o").all();
         const t = await env.DB.prepare("SELECT * FROM tasks ORDER BY d, o").all();

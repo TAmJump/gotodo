@@ -31,7 +31,7 @@
       if(q&&((t.t||'')+' '+(t.n||'')+' '+(t.owner||'')).toLowerCase().indexOf(q)<0)return false; return true;
     }).sort(function(a,b){return (a.d||'').localeCompare(b.d||'')||(a.o||0)-(b.o||0);});
   }
-  function view(){var h=(location.hash||'').slice(1);return ['list','gantt','calendar','goal','profit','log'].indexOf(h)>=0?h:'list';}
+  function view(){var h=(location.hash||'').slice(1);return ['list','gantt','calendar','goal','nerima','profit','log'].indexOf(h)>=0?h:'list';}
   function render(){
     var all=Object.keys(tasks).length, done=Object.keys(tasks).filter(function(k){return tasks[k].done;}).length;
     document.getElementById('ovbar').style.width=(all?done/all*100:0)+'%';
@@ -42,8 +42,8 @@
     fg.value=cur;
     document.getElementById('addTask').disabled=!canWrite||!sortedGroups().length;
     if(!sortedGroups().length){app.innerHTML='<div class="empty">まだ事業とタスクが登録されていません。データが登録されると、ここに一覧が表示されます。</div>';return;}
-    var tl=document.querySelector('.tools');if(tl)tl.style.display=view()==='goal'?'none':'';
-    ({list:rList,gantt:rGantt,calendar:rCal,goal:rGoal,profit:rProfit,log:rLog})[view()]();
+    var tl=document.querySelector('.tools');if(tl)tl.style.display=(view()==='goal'||view()==='nerima')?'none':'';
+    ({list:rList,gantt:rGantt,calendar:rCal,goal:rGoal,nerima:rNerima,profit:rProfit,log:rLog})[view()]();
   }
   function taskLi(t){
     var st=state(t);
@@ -413,6 +413,22 @@
       try{await saveGoal(gsel,{tree:tree});closeNote();setStatus('目標を保存しました');await load();}catch(x){fail(x);}
     });
   }
+  /* ---------- 練馬区ご縁プロジェクト（社内資料） ---------- */
+  var PAGES={'nerima-model':'事業モデル（戦略資料）','nerima-maps-spec':'地図の実装指示書（SE向け）'}, psel='nerima-model', pcache={};
+  try{psel=localStorage.getItem('todo-psel')||psel;if(!PAGES[psel])psel='nerima-model';}catch(e){}
+  function rNerima(){
+    app.innerHTML='<section class="proj"><h2>練馬区ご縁プロジェクト<small>練馬区で、本人確認済みの地域会員ネットワークと医療・介護・身元保証の連携をつくる事業モデル。社内限定の資料</small></h2>'
+      +'<div class="bsel" role="group" aria-label="資料">'+Object.keys(PAGES).map(function(k){return '<button type="button" data-psel="'+k+'" aria-pressed="'+(k===psel)+'">'+PAGES[k]+'</button>';}).join('')
+      +' <button type="button" data-pnew>別タブで開く</button></div>'
+      +'<div class="pframe" id="pframe"><p class="gempty">読み込み中…</p></div></section>';
+    showPage();
+  }
+  function showPage(){
+    var box=document.getElementById('pframe');if(!box)return;
+    var put=function(html){var f=document.createElement('iframe');f.title=PAGES[psel];f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals');f.srcdoc=html;box.innerHTML='';box.appendChild(f);};
+    if(pcache[psel]){put(pcache[psel]);return;}
+    api('GET','/api/pages/'+psel).then(function(d){pcache[psel]=d.html;if(view()==='nerima')put(d.html);}).catch(function(e){if(e&&e.code==='unauthorized')return;box.innerHTML='<p class="gempty">資料を読み込めませんでした。少し時間をおいて、もう一度開いてください。</p>';});
+  }
   function rProfit(){
     var gs=sortedGroups(), cnt={none:0,prep:0,revenue:0,profit:0};
     gs.forEach(function(g){if(g.goal)cnt[g.status||'none']++;});
@@ -514,6 +530,8 @@
     var mb=e.target.closest('[data-month]'); if(mb){calMonth=pd(mb.getAttribute('data-month')+'-01');render();}
   });
   app.addEventListener('click',function(e){
+    var ps=e.target.closest('[data-psel]');if(ps){psel=ps.dataset.psel;try{localStorage.setItem('todo-psel',psel);}catch(x){}render();return;}
+    if(e.target.closest('[data-pnew]')){var html=pcache[psel];if(!html)return;var u=URL.createObjectURL(new Blob([html],{type:'text/html'}));window.open(u,'_blank','noopener');setTimeout(function(){URL.revokeObjectURL(u);},60000);return;}
     var gs=e.target.closest('[data-gsel]');if(gs){gsel=gs.dataset.gsel;try{localStorage.setItem('todo-gsel',gsel);}catch(x){}render();return;}
     if(e.target.closest('[data-gedit]')){gEdit=!gEdit;render();return;}
     var gpz=e.target.closest('[data-gperson]');if(gpz&&canWrite){e.preventDefault();openPerson(gpz.dataset.gperson,gpz);return;}
