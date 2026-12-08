@@ -126,6 +126,35 @@ export default {
       }
       if (sess.must_change) return json({ error: "must_change" }, 403);
 
+      if (parts[1] === "nlplaces") {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS nl_places (id TEXT PRIMARY KEY, k TEXT, n TEXT, a TEXT, lat REAL, lng REAL, r REAL, url TEXT, note TEXT, by TEXT, at TEXT)").run();
+        if (req.method === "GET") {
+          const r = await env.DB.prepare("SELECT * FROM nl_places ORDER BY at").all();
+          return json({ places: r.results });
+        }
+        if (req.method === "POST") {
+          const b = await req.json();
+          const n = String(b.n || "").trim().slice(0, 80), a = String(b.a || "").trim().slice(0, 120);
+          const lat = Number(b.lat), lng = Number(b.lng);
+          if (!n || !a || !isFinite(lat) || !isFinite(lng) || lat < 20 || lat > 46 || lng < 122 || lng > 154) return json({ error: "invalid" }, 400);
+          const k = ["home", "hosp", "care", "own"].includes(b.k) ? b.k : "home";
+          const r = Math.max(0, Math.min(30, Number(b.r) || 0));
+          const url = /^https?:\/\//.test(String(b.url || "")) ? String(b.url).slice(0, 300) : "";
+          const id = newId("np");
+          await env.DB.prepare("INSERT INTO nl_places (id, k, n, a, lat, lng, r, url, note, by, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(id, k, n, a, lat, lng, r, url, String(b.note || "").slice(0, 200), me, nowIso()).run();
+          await addLog(env, "nl:" + id, me, "create", "NERIMA LINK の地図に追加：" + n);
+          return json({ ok: true, id });
+        }
+        if (req.method === "DELETE" && parts[2]) {
+          const row = await env.DB.prepare("SELECT n FROM nl_places WHERE id = ?").bind(parts[2]).first();
+          if (!row) return json({ error: "not_found" }, 404);
+          await env.DB.prepare("DELETE FROM nl_places WHERE id = ?").bind(parts[2]).run();
+          await addLog(env, "nl:" + parts[2], me, "delete", "NERIMA LINK の地図から削除：" + row.n);
+          return json({ ok: true });
+        }
+      }
+
       if (req.method === "GET" && parts[1] === "pages" && parts[2]) {
         const pid = decodeURIComponent(parts[2]).slice(0, 60);
         let r = { results: [] };
