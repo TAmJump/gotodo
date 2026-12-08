@@ -126,12 +126,31 @@ export default {
       }
       if (sess.must_change) return json({ error: "must_change" }, 403);
 
+      if (parts[1] === "nlmeta" && req.method === "PUT") {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS nl_meta (pid TEXT PRIMARY KEY, data TEXT, by TEXT, at TEXT)").run();
+        const b = await req.json();
+        const items = Array.isArray(b.items) ? b.items.slice(0, 200) : [];
+        const num = (v, max) => (v === "" || v == null || isNaN(Number(v)) ? "" : String(Math.max(0, Math.min(max, Number(v)))));
+        const stmts = items.filter((x) => x && x.pid).map((x) => {
+          const d = x.data || {};
+          const clean = { circ: !!d.circ, r: d.r === "" || d.r == null ? null : Math.max(0, Math.min(30, Number(d.r) || 0)), beds: num(d.beds, 5000), amb: num(d.amb, 100), er: String(d.er || "").slice(0, 20) };
+          return env.DB.prepare("INSERT INTO nl_meta (pid, data, by, at) VALUES (?, ?, ?, ?) ON CONFLICT(pid) DO UPDATE SET data=excluded.data, by=excluded.by, at=excluded.at").bind(String(x.pid).slice(0, 100), JSON.stringify(clean), me, nowIso());
+        });
+        if (stmts.length) await env.DB.batch(stmts);
+        if (b.log) await addLog(env, "nl:meta", me, "update", "NERIMA LINK の地図：" + String(b.log).slice(0, 200));
+        return json({ ok: true });
+      }
+
       if (parts[1] === "nlplaces") {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS nl_places (id TEXT PRIMARY KEY, k TEXT, n TEXT, a TEXT, lat REAL, lng REAL, r REAL, url TEXT, note TEXT, by TEXT, at TEXT)").run();
         try { await env.DB.prepare("ALTER TABLE nl_places ADD COLUMN c TEXT DEFAULT ''").run(); } catch (e) {}
         if (req.method === "GET") {
           const r = await env.DB.prepare("SELECT * FROM nl_places ORDER BY at").all();
-          return json({ places: r.results });
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS nl_meta (pid TEXT PRIMARY KEY, data TEXT, by TEXT, at TEXT)").run();
+          const m = await env.DB.prepare("SELECT pid, data FROM nl_meta").all();
+          const meta = {};
+          m.results.forEach((x) => { try { meta[x.pid] = JSON.parse(x.data); } catch (e) {} });
+          return json({ places: r.results, meta });
         }
         if (req.method === "POST") {
           const b = await req.json();

@@ -414,12 +414,12 @@
     });
   }
   /* ---------- NERIMA LINK プロジェクト（戦略ページ） ---------- */
-  var NL=null, NLX=null, nlMap=null;
+  var NL=null, NLX=null, NLM={}, nlMap=null, NLMAP=null;
   function nlAll(){return NL.places.concat((NLX||[]).map(function(p){p.x=1;p.m=p.r?'estimate':'point';return p;}));}
   var NLSEC=[['nl-why','課題'],['nl-kake','区の事業'],['nl-gap','取りこぼし'],['nl-how','仕組み'],['nl-team','体制'],['nl-member','会員'],['nl-price','料金'],['nl-comp','競合'],['nl-market','市場'],['nl-map','地図'],['nl-money','収益'],['nl-plan','計画'],['nl-rule','守ること']];
   function rNerima(){
     if(!NL||!NLX){app.innerHTML='<p class="gempty">読み込み中…</p>';
-      Promise.all([NL?Promise.resolve(null):api('GET','/api/pages/nerima-json'),api('GET','/api/nlplaces')]).then(function(r){if(r[0])NL=JSON.parse(r[0].html);NLX=r[1].places||[];if(view()==='nerima')rNerima();}).catch(function(e){if(e&&e.code==='unauthorized')return;app.innerHTML='<p class="gempty">資料を読み込めませんでした。少し時間をおいて、もう一度開いてください。</p>';});return;}
+      Promise.all([NL?Promise.resolve(null):api('GET','/api/pages/nerima-json'),api('GET','/api/nlplaces')]).then(function(r){if(r[0])NL=JSON.parse(r[0].html);NLX=r[1].places||[];NLM=r[1].meta||{};if(view()==='nerima')rNerima();}).catch(function(e){if(e&&e.code==='unauthorized')return;app.innerHTML='<p class="gempty">資料を読み込めませんでした。少し時間をおいて、もう一度開いてください。</p>';});return;}
     var C=NL, n=function(x){return Number(x).toLocaleString('ja-JP');};
     var secN=0, sec=function(id,no,title,sub,body){secN++;no=(secN<10?'0':'')+secN;return '<section class="nl-sec" id="'+id+'"><div class="nl-h"><span class="nl-no">'+no+'</span><h3>'+title+'</h3>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+body+'</section>';};
     var h='<div class="nl">';
@@ -474,9 +474,8 @@
       '<div class="nl-mapbox"><div class="nl-filter">'+'<details class="nl-add"><summary>＋ 医療機関・施設を追加</summary><form id="nlAdd"><label>法人名<input name="c" maxlength="80" placeholder="例：医療法人社団 岡田医院"></label><label>施設名<input name="n" required maxlength="80" placeholder="例：岡田医院"></label><label>住所<input name="a" required maxlength="120" placeholder="例：東京都練馬区関町北1-8-9"></label>'
       +'<label>区分<select name="k"><option value="jsk">慈誠会グループ</option><option value="home" selected>在宅クリニック・訪問診療</option><option value="hosp">基幹病院・後方支援</option><option value="care">介護・その他</option><option value="own">当社の拠点</option></select></label>'
       +'<label>訪問範囲（km・任意）<input name="r" type="number" min="0" max="30" step="0.5" placeholder="分かる場合のみ"></label><label>サイトのURL（任意）<input name="url" type="url" maxlength="300"></label><label>メモ（任意）<input name="note" maxlength="200" placeholder="例：訪問エリア、連携の状況"></label>'
-      +'<p class="nl-err" aria-live="polite"></p><button type="submit" class="btn primary">住所から位置を調べて追加</button></form></details>'+[['jsk','慈誠会グループ'],['home','在宅クリニック・訪問診療'],['hosp','基幹病院・後方支援'],['care','介護・その他'],['own','当社の拠点']].map(function(g){var L2=nlAll().map(function(p,i){return p.k!==g[0]?'':'<label><input type="checkbox" data-nlpt="'+i+'" checked> <span class="dot '+p.k+'"></span>'+esc(p.n)+(p.x?'<button type="button" class="nl-del" data-nldel="'+esc(p.id)+'">削除</button>':'')+'<small>'+(p.c?'<span class="nl-corp">'+esc(p.c)+'</span>':'')+(p.r?'<span class="nl-rad">半径'+p.r+'km（'+(p.m==='official'?'公式':'概算')+'）</span>':'')+esc(p.note||p.a)+(p.url?' <a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイト</a>':'')+'</small></label>';}).join('');return L2?'<fieldset><legend>'+g[1]+'</legend>'+L2+'</fieldset>':'';}).join('')
-
-      +'<p class="nl-legend"><span class="lg off"></span>公式の訪問範囲　<span class="lg est"></span>概算の範囲（営業用）</p><p class="nl-mini">円の内側でも受け入れを保証するものではない。実際の訪問可否は各医療機関に確認する。</p></div><div id="nlMap" class="nl-mapc"></div></div>');
+      +'<p class="nl-err" aria-live="polite"></p><button type="submit" class="btn primary">住所から位置を調べて追加</button></form></details>'+nlListHTML()
++'<p class="nl-legend"><span class="lg off"></span>公式の範囲　<span class="lg est"></span>選んだ半径・概算</p><p class="nl-mini">訪問診療は、医療機関から患家まで原則16km以内（保険診療のルール）。円の内側でも受け入れを保証するものではない。実際の訪問可否は各医療機関に確認する。</p></div><div id="nlMap" class="nl-mapc"></div></div>');
     var tot=[0,0,0];C.revenue.forEach(function(r){tot[0]+=r[1];tot[1]+=r[2];tot[2]+=r[3];});var rmx=Math.max.apply(null,C.revenue.map(function(r){return r[2];}));
     h+=sec('nl-money','09','どれくらいの事業になるのか','標準ケースで年間 約'+n(tot[1])+'万円（複数法人の単純合計）',
       '<div class="nl-two"><div><table class="nl-tbl r"><thead><tr><th>年間売上（万円）</th><th>小規模</th><th>標準</th><th>拡大</th></tr></thead><tbody>'+C.revenue.map(function(r){return '<tr><th>'+esc(r[0])+'<i class="nl-sp" style="width:'+(r[2]/rmx*100)+'%"></i></th><td>'+n(r[1])+'</td><td><b>'+n(r[2])+'</b></td><td>'+n(r[3])+'</td></tr>';}).join('')+'<tr class="sum"><th>合計</th><td>'+n(tot[0])+'</td><td><b>'+n(tot[1])+'</b></td><td>'+n(tot[2])+'</td></tr></tbody></table><p class="nl-mini">'+esc(C.rev_note)+'</p></div>'
@@ -516,7 +515,7 @@
   var nlGeo={};try{nlGeo=JSON.parse(localStorage.getItem('todo-nlgeo')||'{}');}catch(e){}
   function nlMapInit(){
     var el=document.getElementById('nlMap');if(!el)return;
-    nlOFM(el);
+    NLMAP=null;nlOFM(el);
   }
   function loadMapLibre(cb,fail){
     if(window.maplibregl)return cb();
@@ -524,6 +523,52 @@
     var s=document.createElement('script');s.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';s.onload=cb;s.onerror=fail;document.head.appendChild(s);
   }
   function nlCirclePoly(lat,lng,km){var pts=[],R=6371,n=72;for(var k=0;k<=n;k++){var t=k/n*2*Math.PI,dLat=km/R*Math.cos(t)*180/Math.PI,dLng=km/R*Math.sin(t)*180/Math.PI/Math.cos(lat*Math.PI/180);pts.push([lng+dLng,lat+dLat]);}return {type:'Feature',geometry:{type:'Polygon',coordinates:[pts]},properties:{}};}
+  var NLCOL={jsk:'#7A00E6',home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, NLRADS=[3,5,7,11,15,16];
+  function nlPid(p){return p.x?String(p.id):'b-'+p.n;}
+  function nlMeta(p){return NLM[nlPid(p)]||{};}
+  function nlEff(p){var m=nlMeta(p),r=(m.r!=null&&m.r!=='')?Number(m.r):(p.r||0),on=m.circ!=null?!!m.circ:(p.r>0);return {r:r,on:on&&r>0,official:(m.r==null||Number(m.r)===p.r)&&p.m==='official'};}
+  function nlBadges(p){var m=nlMeta(p),b=[],beds=m.beds||p.beds;if(beds)b.push('病床 '+esc(beds)+'床');if(m.amb!=null&&m.amb!=='')b.push('救急車 '+esc(m.amb)+'台');if(m.er)b.push(esc(m.er));return b.length?'<div class="nl-badges">'+b.map(function(x){return '<span>'+x+'</span>';}).join('')+'</div>':'';}
+  function nlPopup(p){var e=nlEff(p);return (p.c?'<small>'+esc(p.c)+'</small><br>':'')+'<b>'+esc(p.n)+'</b><br>'+esc(p.a)+nlBadges(p)+(e.on?'<br>円：半径'+e.r+'km（'+(e.official?'公式':'選択')+'）':'')+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':'');}
+  function nlRadOpts(p,sel){var list=NLRADS.slice();if(p.r&&list.indexOf(p.r)<0)list.push(p.r);list.sort(function(a,b){return a-b;});
+    return list.map(function(r){return '<option value="'+r+'"'+(Number(sel)===r?' selected':'')+'>'+r+'km'+(r===p.r?(p.m==='official'?'（公式）':'（概算）'):'')+(r===16?'（訪問診療の上限）':'')+'</option>';}).join('');}
+  function nlListHTML(){
+    var cw=canWrite, all=nlAll();
+    var head='<div class="nl-bulk"><b>円をまとめて</b><button type="button" data-nlbulk="on">すべて表示</button><button type="button" data-nlbulk="off">すべて隠す</button><select data-nlbulkr><option value="">半径を一括で…</option>'+NLRADS.map(function(r){return '<option value="'+r+'">'+r+'km</option>';}).join('')+'</select></div>';
+    return head+[['jsk','慈誠会グループ'],['home','在宅クリニック・訪問診療'],['hosp','基幹病院・後方支援'],['care','介護・その他'],['own','当社の拠点']].map(function(g){
+      var L2=all.map(function(p,i){if(p.k!==g[0])return '';var e=nlEff(p),m=nlMeta(p);
+        return '<div class="nl-item"><label class="nl-r1"><input type="checkbox" data-nlpt="'+i+'" checked> <span class="dot '+p.k+'"></span><b>'+esc(p.n)+'</b>'+(p.x?'<button type="button" class="nl-del" data-nldel="'+esc(p.id)+'">削除</button>':'')+'</label>'
+          +'<small>'+(p.c?'<span class="nl-corp">'+esc(p.c)+'</span>':'')+esc(p.note||p.a)+(p.url?' <a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイト</a>':'')+'</small>'+nlBadges(p)
+          +'<div class="nl-ctl"><label><input type="checkbox" data-nlcirc="'+i+'"'+(e.on?' checked':'')+'> 円</label><select data-nlr="'+i+'" aria-label="円の半径">'+nlRadOpts(p,e.r||(p.k==='home'?16:5))+'</select>'
+          +(cw?'<button type="button" data-nlinfo="'+i+'">病床・救急車</button>':'')+'</div>'
+          +(cw?'<form class="nl-info" data-nlinfof="'+i+'" hidden><label>病床数<input name="beds" type="number" min="0" value="'+esc(m.beds||p.beds||'')+'"></label><label>救急車（台）<input name="amb" type="number" min="0" value="'+esc(m.amb==null?'':m.amb)+'"></label><label>救急指定<select name="er">'+['','二次救急','三次救急','救急指定なし','未確認'].map(function(x){return '<option'+(x===(m.er||'')?' selected':'')+'>'+x+'</option>';}).join('')+'</select></label><button type="submit" class="btn primary">保存</button></form>':'')
+          +'</div>';}).join('');
+      return L2?'<fieldset><legend>'+g[1]+'</legend>'+L2+'</fieldset>':'';}).join('');
+  }
+  var nlSaveQ={}, nlSaveT=null;
+  function nlSaveMeta(pids,log){pids.forEach(function(pid){nlSaveQ[pid]=NLM[pid];});clearTimeout(nlSaveT);
+    nlSaveT=setTimeout(function(){var items=Object.keys(nlSaveQ).map(function(k){return {pid:k,data:nlSaveQ[k]};});nlSaveQ={};api('PUT','/api/nlmeta',{items:items,log:log||''}).catch(fail);},log?0:600);}
+  function nlSetMeta(p,patch){var pid=nlPid(p);NLM[pid]=Object.assign({},NLM[pid]||{},patch);return pid;}
+  document.addEventListener('change',function(e){
+    var t=e.target;if(!t||!NL)return;
+    if(t.hasAttribute('data-nlpt')){if(NLMAP)NLMAP.vis(+t.dataset.nlpt,t.checked);return;}
+    if(t.hasAttribute('data-nlcirc')||t.hasAttribute('data-nlr')){var i=+(t.dataset.nlcirc||t.dataset.nlr),p=nlAll()[i],box=t.closest('.nl-item');
+      var on=box.querySelector('[data-nlcirc]').checked, r=Number(box.querySelector('[data-nlr]').value);
+      if(t.hasAttribute('data-nlr'))on=true, box.querySelector('[data-nlcirc]').checked=true;
+      var pid=nlSetMeta(p,{circ:on,r:r});if(NLMAP)NLMAP.circ(i);if(canWrite)nlSaveMeta([pid]);return;}
+    if(t.hasAttribute('data-nlbulkr')&&t.value){var r=Number(t.value),pids=[];nlAll().forEach(function(p,i){pids.push(nlSetMeta(p,{circ:true,r:r}));});t.value='';rNerimaMapOnly();if(canWrite)nlSaveMeta(pids);}
+  });
+  function rNerimaMapOnly(){var y=window.scrollY;rNerima();window.scrollTo(0,y);}
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-nlbulk]');if(b&&NL){var on=b.dataset.nlbulk==='on',pids=[];nlAll().forEach(function(p){var e2=nlEff(p);pids.push(nlSetMeta(p,{circ:on,r:e2.r||(p.k==='home'?16:5)}));});rNerimaMapOnly();if(canWrite)nlSaveMeta(pids);return;}
+    var ib=e.target.closest('[data-nlinfo]');if(ib){var f=document.querySelector('[data-nlinfof="'+ib.dataset.nlinfo+'"]');if(f)f.hidden=!f.hidden;}
+  });
+  document.addEventListener('submit',function(e){
+    var f=e.target;if(!f||!f.hasAttribute||!f.hasAttribute('data-nlinfof'))return;e.preventDefault();
+    var p=nlAll()[+f.dataset.nlinfof],v=function(k){return (f.elements[k].value||'').trim();};
+    var pid=nlSetMeta(p,{beds:v('beds'),amb:v('amb'),er:v('er')});
+    nlSaveMeta([pid],(p.c?p.c+' ':'')+p.n+'：病床'+(v('beds')||'—')+'・救急車'+(v('amb')||'—')+'台・'+(v('er')||'救急指定 未入力'));
+    setStatus('保存しました');rNerimaMapOnly();
+  });
   function nlOFM(el){
     var done=false, fallback=function(){if(done)return;done=true;var m=document.getElementById('nlMap');if(m){m.innerHTML='';nlLeaflet(m);}};
     loadMapLibre(function(){
@@ -533,29 +578,33 @@
       var tm=setTimeout(fallback,12000);
       map.on('error',function(e){if(!map.isStyleLoaded()&&e&&e.error&&/style|fetch|Failed/i.test(String(e.error.message||'')))fallback();});
       map.addControl(new mlg.NavigationControl({showCompass:false}),'top-left');map.addControl(new mlg.FullscreenControl(),'top-left');map.scrollZoom.enable();
-      var col={jsk:'#7A00E6',home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, items=[];
+      var items=[];
       map.on('load',function(){
         if(done){return;} clearTimeout(tm); done=true;
         map.getStyle().layers.forEach(function(l){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ja'],['get','name']]);}catch(e){}}});
         map.addSource('gsiphoto',{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'],tileSize:256,maxzoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>'});
         var firstSym=(map.getStyle().layers.filter(function(l){return l.type==='symbol';})[0]||{}).id;
         map.addLayer({id:'gsiphoto',type:'raster',source:'gsiphoto',layout:{visibility:'none'}},firstSym);
-        nlAll().forEach(function(p,i){
+        var all=nlAll();
+        var circ=function(i){var p=all[i],it=items[i],e=nlEff(p),sid='c'+i,show=e.on&&it.vis;
+          var data=e.r?nlCirclePoly(it.ll[0],it.ll[1],e.r):{type:'FeatureCollection',features:[]};
+          if(!map.getSource(sid)){map.addSource(sid,{type:'geojson',data:data});
+            map.addLayer({id:sid+'f',type:'fill',source:sid,paint:{'fill-color':NLCOL[p.k],'fill-opacity':.06}},firstSym);
+            map.addLayer({id:sid+'l',type:'line',source:sid,paint:{'line-color':NLCOL[p.k],'line-width':2,'line-opacity':.85}},firstSym);}
+          else map.getSource(sid).setData(data);
+          map.setPaintProperty(sid+'l','line-dasharray',e.official?[1,0]:[3,2]);
+          map.setPaintProperty(sid+'f','fill-opacity',e.official?.05:.025);
+          [sid+'f',sid+'l'].forEach(function(id){map.setLayoutProperty(id,'visibility',show?'visible':'none');});
+          it.pop.setHTML(nlPopup(p));};
+        all.forEach(function(p,i){
           var ll=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]);
-          var dot=document.createElement('div');dot.className='nl-pinw';dot.innerHTML='<i class="nl-pin" style="background:'+col[p.k]+'"></i><span>'+esc(p.n)+'</span>';dot.title=(p.c?p.c+' ':'')+p.n;
-          var pop=new mlg.Popup({offset:10,maxWidth:'260px'}).setHTML((p.c?'<small>'+esc(p.c)+'</small><br>':'')+'<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.r?'<br>訪問範囲：半径'+p.r+'km（'+(p.m==='official'?'公式':'概算')+'）':'')+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':''));
+          var dot=document.createElement('div');dot.className='nl-pinw';dot.innerHTML='<i class="nl-pin" style="background:'+NLCOL[p.k]+'"></i><span>'+esc(p.n)+'</span>';dot.title=(p.c?p.c+' ':'')+p.n;
+          var pop=new mlg.Popup({offset:10,maxWidth:'280px'}).setHTML(nlPopup(p));
           var mk=new mlg.Marker({element:dot,anchor:'left',offset:[-7,0]}).setLngLat([ll[1],ll[0]]).setPopup(pop).addTo(map);
-          var it={mk:mk,ids:[]};
-          var drawCircle=function(lat,lng){if(!p.r)return;var sid='c'+i;var data=nlCirclePoly(lat,lng,p.r);
-            if(map.getSource(sid)){map.getSource(sid).setData(data);return;}
-            map.addSource(sid,{type:'geojson',data:data});
-            map.addLayer({id:sid+'f',type:'fill',source:sid,paint:{'fill-color':col[p.k],'fill-opacity':p.m==='official'?.07:.03}},firstSym);
-            map.addLayer({id:sid+'l',type:'line',source:sid,paint:{'line-color':col[p.k],'line-width':2,'line-opacity':.8,'line-dasharray':p.m==='official'?[1,0]:[3,2]}},firstSym);
-            it.ids=[sid+'f',sid+'l'];};
-          drawCircle(ll[0],ll[1]);items[i]=it;
-          if(!p.x&&!nlGeo[p.a])nlGeocode(p.a).then(function(g){nlGeo[p.a]=g;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}mk.setLngLat([g[1],g[0]]);drawCircle(g[0],g[1]);}).catch(function(){});
+          items[i]={mk:mk,pop:pop,ll:ll,vis:true};circ(i);
+          if(!p.x&&!nlGeo[p.a])nlGeocode(p.a).then(function(g){nlGeo[p.a]=g;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}items[i].ll=g;mk.setLngLat([g[1],g[0]]);circ(i);}).catch(function(){});
         });
-        document.querySelectorAll('[data-nlpt]').forEach(function(cb){cb.addEventListener('change',function(){var it=items[+cb.dataset.nlpt];if(!it)return;if(cb.checked)it.mk.addTo(map);else it.mk.remove();it.ids.forEach(function(id){map.setLayoutProperty(id,'visibility',cb.checked?'visible':'none');});});});
+        NLMAP={vis:function(i,on){var it=items[i];if(!it)return;it.vis=on;if(on)it.mk.addTo(map);else it.mk.remove();circ(i);},circ:function(i){if(items[i])circ(i);}};
         var sw=document.createElement('div');sw.className='nl-mapsw';sw.innerHTML='<button type="button" aria-pressed="true" data-v="map">地図</button><button type="button" aria-pressed="false" data-v="photo">航空写真</button><button type="button" class="nm" aria-pressed="true" data-nm>名前</button>';
         sw.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-nm')){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));document.getElementById('nlMap').classList.toggle('nonames',!on);return;}var ph=b.dataset.v==='photo';map.setLayoutProperty('gsiphoto','visibility',ph?'visible':'none');sw.querySelectorAll('button[data-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
         document.getElementById('nlMap').appendChild(sw);
@@ -566,20 +615,20 @@
     loadLeaflet(function(){
       if(!document.getElementById('nlMap'))return;
       if(nlMap){nlMap.remove();nlMap=null;}
-      nlMap=L.map('nlMap',{scrollWheelZoom:false}).setView([35.752,139.645],11);
-      L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(nlMap);
-      var col={jsk:'#7A00E6',home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, layers=[];
-      nlAll().forEach(function(p,i){
-        var g=L.layerGroup(), pos=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]);
-        var mk=L.circleMarker(pos,{radius:8,color:'#fff',weight:2,fillColor:col[p.k],fillOpacity:1}).bindPopup((p.c?'<small>'+esc(p.c)+'</small><br>':'')+'<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.r?'<br>訪問範囲：半径'+p.r+'km（'+(p.m==='official'?'公式':'概算')+'）':'')+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':''));
-        mk.bindTooltip(esc(p.n),{permanent:true,direction:'right',offset:[8,0],className:'nl-ltip'});mk.addTo(g);
-        var ci=null;if(p.r){ci=L.circle(pos,{radius:p.r*1000,color:col[p.k],weight:2,fillOpacity:p.m==='official'?.06:.02,dashArray:p.m==='official'?null:'8 6'});ci.addTo(g);}
-        g.addTo(nlMap);layers[i]={g:g,mk:mk,ci:ci};
-        if(!p.x&&!nlGeo[p.a]){fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(p.a)).then(function(r){return r.json();}).then(function(j){
-          if(!j||!j[0])return;var c=j[0].geometry.coordinates,ll=[c[1],c[0]];nlGeo[p.a]=ll;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}
-          mk.setLatLng(ll);if(ci)ci.setLatLng(ll);}).catch(function(){});}
+      nlMap=L.map('nlMap',{scrollWheelZoom:true}).setView([35.755,139.64],12);
+      L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(nlMap);
+      var all=nlAll(), items=[];
+      var circ=function(i){var p=all[i],it=items[i],e=nlEff(p);if(it.ci){nlMap.removeLayer(it.ci);it.ci=null;}
+        if(e.on&&it.vis){it.ci=L.circle(it.mk.getLatLng(),{radius:e.r*1000,color:NLCOL[p.k],weight:2,fillOpacity:e.official?.06:.03,dashArray:e.official?null:'8 6'}).addTo(nlMap);}
+        it.mk.setPopupContent(nlPopup(p));};
+      all.forEach(function(p,i){
+        var pos=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]);
+        var mk=L.circleMarker(pos,{radius:8,color:'#fff',weight:2,fillColor:NLCOL[p.k],fillOpacity:1}).bindPopup(nlPopup(p));
+        mk.bindTooltip(esc(p.n),{permanent:true,direction:'right',offset:[8,0],className:'nl-ltip'});mk.addTo(nlMap);
+        items[i]={mk:mk,ci:null,vis:true};circ(i);
+        if(!p.x&&!nlGeo[p.a])nlGeocode(p.a).then(function(g){nlGeo[p.a]=g;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}mk.setLatLng(g);circ(i);}).catch(function(){});
       });
-      document.querySelectorAll('[data-nlpt]').forEach(function(cb){cb.addEventListener('change',function(){var l=layers[+cb.dataset.nlpt];if(cb.checked)l.g.addTo(nlMap);else nlMap.removeLayer(l.g);});});
+      NLMAP={vis:function(i,on){var it=items[i];if(!it)return;it.vis=on;if(on)it.mk.addTo(nlMap);else nlMap.removeLayer(it.mk);circ(i);},circ:function(i){if(items[i])circ(i);}};
       setTimeout(function(){nlMap.invalidateSize();},100);
     });
   }
