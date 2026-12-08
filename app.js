@@ -514,33 +514,53 @@
     var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=cb;s.onerror=function(){var m=document.getElementById('nlMap');if(m)m.innerHTML='<p class="gempty">地図を読み込めませんでした。左の一覧で所在地を確認できます。</p>';};document.head.appendChild(s);
   }
   var nlGeo={};try{nlGeo=JSON.parse(localStorage.getItem('todo-nlgeo')||'{}');}catch(e){}
-  var nlGKey;
   function nlMapInit(){
     var el=document.getElementById('nlMap');if(!el)return;
-    if(nlGKey===undefined){api('GET','/api/pages/gmaps-key').then(function(d){nlGKey=(d.html||'').trim();}).catch(function(){nlGKey='';}).then(nlMapInit);return;}
-    if(nlGKey){nlGoogle(el);return;}
-    nlLeaflet(el);
+    nlOFM(el);
   }
-  function nlGoogle(el){
-    var go=function(){
+  function loadMapLibre(cb,fail){
+    if(window.maplibregl)return cb();
+    var c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';document.head.appendChild(c);
+    var s=document.createElement('script');s.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';s.onload=cb;s.onerror=fail;document.head.appendChild(s);
+  }
+  function nlCirclePoly(lat,lng,km){var pts=[],R=6371,n=72;for(var k=0;k<=n;k++){var t=k/n*2*Math.PI,dLat=km/R*Math.cos(t)*180/Math.PI,dLng=km/R*Math.sin(t)*180/Math.PI/Math.cos(lat*Math.PI/180);pts.push([lng+dLng,lat+dLat]);}return {type:'Feature',geometry:{type:'Polygon',coordinates:[pts]},properties:{}};}
+  function nlOFM(el){
+    var done=false, fallback=function(){if(done)return;done=true;var m=document.getElementById('nlMap');if(m){m.innerHTML='';nlLeaflet(m);}};
+    loadMapLibre(function(){
       if(!document.getElementById('nlMap'))return;
-      var gm=google.maps, map=new gm.Map(document.getElementById('nlMap'),{center:{lat:35.752,lng:139.645},zoom:11,streetViewControl:false,fullscreenControl:true,mapTypeControl:true});
-      var col={home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, layers=[], iw=new gm.InfoWindow();
-      nlAll().forEach(function(p,i){
-        var ll=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]), pos={lat:ll[0],lng:ll[1]};
-        var mk=new gm.Marker({position:pos,map:map,title:p.n,icon:{path:gm.SymbolPath.CIRCLE,scale:8,fillColor:col[p.k],fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
-        var html='<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':'');
-        mk.addListener('click',function(){iw.setContent(html);iw.open({anchor:mk,map:map});});
-        var ci=p.r?new gm.Circle({map:map,center:pos,radius:p.r*1000,strokeColor:col[p.k],strokeOpacity:p.m==='official'?.9:.6,strokeWeight:2,fillColor:col[p.k],fillOpacity:p.m==='official'?.06:.02}):null;
-        layers[i]={mk:mk,ci:ci};
-        if(!p.x&&!nlGeo[p.a])nlGeocode(p.a).then(function(g){nlGeo[p.a]=g;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}var q={lat:g[0],lng:g[1]};mk.setPosition(q);if(ci)ci.setCenter(q);}).catch(function(){});
+      var mlg=window.maplibregl, map;
+      try{map=new mlg.Map({container:'nlMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[139.645,35.752],zoom:10.6,attributionControl:{compact:true}});}catch(e){return fallback();}
+      var tm=setTimeout(fallback,12000);
+      map.on('error',function(e){if(!map.isStyleLoaded()&&e&&e.error&&/style|fetch|Failed/i.test(String(e.error.message||'')))fallback();});
+      map.addControl(new mlg.NavigationControl({showCompass:false}),'top-left');
+      var col={home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, items=[];
+      map.on('load',function(){
+        if(done){return;} clearTimeout(tm); done=true;
+        map.getStyle().layers.forEach(function(l){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ja'],['get','name']]);}catch(e){}}});
+        map.addSource('gsiphoto',{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'],tileSize:256,maxzoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>'});
+        var firstSym=(map.getStyle().layers.filter(function(l){return l.type==='symbol';})[0]||{}).id;
+        map.addLayer({id:'gsiphoto',type:'raster',source:'gsiphoto',layout:{visibility:'none'}},firstSym);
+        nlAll().forEach(function(p,i){
+          var ll=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]);
+          var dot=document.createElement('div');dot.className='nl-pin';dot.style.background=col[p.k];dot.title=p.n;
+          var pop=new mlg.Popup({offset:10,maxWidth:'260px'}).setHTML('<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':''));
+          var mk=new mlg.Marker({element:dot}).setLngLat([ll[1],ll[0]]).setPopup(pop).addTo(map);
+          var it={mk:mk,ids:[]};
+          var drawCircle=function(lat,lng){if(!p.r)return;var sid='c'+i;var data=nlCirclePoly(lat,lng,p.r);
+            if(map.getSource(sid)){map.getSource(sid).setData(data);return;}
+            map.addSource(sid,{type:'geojson',data:data});
+            map.addLayer({id:sid+'f',type:'fill',source:sid,paint:{'fill-color':col[p.k],'fill-opacity':p.m==='official'?.07:.03}},firstSym);
+            map.addLayer({id:sid+'l',type:'line',source:sid,paint:{'line-color':col[p.k],'line-width':2,'line-opacity':.8,'line-dasharray':p.m==='official'?[1,0]:[3,2]}},firstSym);
+            it.ids=[sid+'f',sid+'l'];};
+          drawCircle(ll[0],ll[1]);items[i]=it;
+          if(!p.x&&!nlGeo[p.a])nlGeocode(p.a).then(function(g){nlGeo[p.a]=g;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}mk.setLngLat([g[1],g[0]]);drawCircle(g[0],g[1]);}).catch(function(){});
+        });
+        document.querySelectorAll('[data-nlpt]').forEach(function(cb){cb.addEventListener('change',function(){var it=items[+cb.dataset.nlpt];if(!it)return;if(cb.checked)it.mk.addTo(map);else it.mk.remove();it.ids.forEach(function(id){map.setLayoutProperty(id,'visibility',cb.checked?'visible':'none');});});});
+        var sw=document.createElement('div');sw.className='nl-mapsw';sw.innerHTML='<button type="button" aria-pressed="true" data-v="map">地図</button><button type="button" aria-pressed="false" data-v="photo">航空写真</button>';
+        sw.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var ph=b.dataset.v==='photo';map.setLayoutProperty('gsiphoto','visibility',ph?'visible':'none');sw.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
+        document.getElementById('nlMap').appendChild(sw);
       });
-      document.querySelectorAll('[data-nlpt]').forEach(function(cb){cb.addEventListener('change',function(){var l=layers[+cb.dataset.nlpt];l.mk.setMap(cb.checked?map:null);if(l.ci)l.ci.setMap(cb.checked?map:null);});});
-    };
-    if(window.google&&window.google.maps)return go();
-    window.__nlg=go;
-    var s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(nlGKey)+'&language=ja&region=JP&callback=__nlg';s.async=true;
-    s.onerror=function(){nlGKey='';nlLeaflet(el);};document.head.appendChild(s);
+    },fallback);
   }
   function nlLeaflet(el){
     loadLeaflet(function(){
