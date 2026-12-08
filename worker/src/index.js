@@ -128,6 +128,7 @@ export default {
 
       if (parts[1] === "nlplaces") {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS nl_places (id TEXT PRIMARY KEY, k TEXT, n TEXT, a TEXT, lat REAL, lng REAL, r REAL, url TEXT, note TEXT, by TEXT, at TEXT)").run();
+        try { await env.DB.prepare("ALTER TABLE nl_places ADD COLUMN c TEXT DEFAULT ''").run(); } catch (e) {}
         if (req.method === "GET") {
           const r = await env.DB.prepare("SELECT * FROM nl_places ORDER BY at").all();
           return json({ places: r.results });
@@ -137,12 +138,13 @@ export default {
           const n = String(b.n || "").trim().slice(0, 80), a = String(b.a || "").trim().slice(0, 120);
           const lat = Number(b.lat), lng = Number(b.lng);
           if (!n || !a || !isFinite(lat) || !isFinite(lng) || lat < 20 || lat > 46 || lng < 122 || lng > 154) return json({ error: "invalid" }, 400);
-          const k = ["home", "hosp", "care", "own"].includes(b.k) ? b.k : "home";
+          const k = ["jsk", "home", "hosp", "care", "own"].includes(b.k) ? b.k : "home";
+          const c = String(b.c || "").trim().slice(0, 80);
           const r = Math.max(0, Math.min(30, Number(b.r) || 0));
           const url = /^https?:\/\//.test(String(b.url || "")) ? String(b.url).slice(0, 300) : "";
           const id = newId("np");
-          await env.DB.prepare("INSERT INTO nl_places (id, k, n, a, lat, lng, r, url, note, by, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-            .bind(id, k, n, a, lat, lng, r, url, String(b.note || "").slice(0, 200), me, nowIso()).run();
+          await env.DB.prepare("INSERT INTO nl_places (id, k, c, n, a, lat, lng, r, url, note, by, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(id, k, c, n, a, lat, lng, r, url, String(b.note || "").slice(0, 200), me, nowIso()).run();
           await addLog(env, "nl:" + id, me, "create", "NERIMA LINK の地図に追加：" + n);
           return json({ ok: true, id });
         }

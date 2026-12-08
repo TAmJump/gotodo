@@ -452,7 +452,7 @@ ul.gact ul.gact li{border-top:0;padding:2px 0;font-size:12.5px}
 .nl-chips.r li{border-color:rgba(230,0,126,.35);color:#a0005a;background:#fff3f9}
 .nl-cmp.s>div{grid-template-columns:76px 1fr 1fr}.nl-cmp.s>div>span{font-size:12.5px;padding:8px 10px}
 .nl-mapbox{display:grid;grid-template-columns:300px 1fr;gap:14px}
-.nl-filter{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;max-height:560px;overflow:auto}
+.nl-filter{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;max-height:640px;overflow:auto}
 .nl-filter fieldset{border:0;margin:0 0 10px;padding:0}.nl-filter legend{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
 .nl-filter label{display:block;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:13px;cursor:pointer}
 .nl-filter small{display:block;font-size:11.5px;color:var(--muted);margin-left:22px;line-height:1.5}
@@ -467,11 +467,19 @@ ul.gact ul.gact li{border-top:0;padding:2px 0;font-size:12.5px}
 .nl-add .btn{margin-top:6px;width:100%}.nl-err{color:var(--late);font-size:12px;margin:4px 0 0}
 .nl-legend{font-size:12px;margin:8px 0 4px}.lg{display:inline-block;width:22px;height:10px;border-radius:5px;vertical-align:-1px;margin-right:4px}.lg.off{border:2px solid var(--nb);background:rgba(0,80,255,.1)}.lg.est{border:2px dashed var(--nb);margin-left:8px}
 .nl-mini{font-size:11.5px;color:var(--muted);line-height:1.6;margin:6px 0 0}
-.nl-mapc{height:560px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f4f6f9}
+.nl-mapc{height:640px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f4f6f9}
 .nl-mapc{position:relative}
-.nl-pin{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.nl-pinw{display:flex;align-items:center;gap:4px;cursor:pointer}
+.nl-pin{display:block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);flex:none}
+.nl-pinw span{font-size:11.5px;font-weight:700;color:#1a1a1a;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.nl-ltip{background:none;border:0;box-shadow:none;font-weight:700;font-size:11.5px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.nl-ltip::before{display:none}
+.dot.jsk{background:var(--nv)}
+.nl-corp{display:block;color:var(--fg);font-weight:600}
+.nl-rad{display:inline-block;font-weight:700;color:var(--nb);margin-right:6px}
 .nl-mapsw{position:absolute;top:10px;right:10px;z-index:2;display:flex;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
 .nl-mapsw button{font:inherit;font-size:12.5px;border:0;background:#fff;padding:6px 12px;cursor:pointer;color:var(--fg)}
+.nl-mapsw .nm{border-left:1px solid var(--line)}
+.nonames .nl-pinw span{display:none}
 .nl-mapsw button[aria-pressed=true]{background:var(--nb);color:#fff;font-weight:700}
 .nl-calc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nl-calc label{font-size:12px;color:var(--muted)}.nl-calc input{display:block;width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-top:2px;color:var(--fg)}

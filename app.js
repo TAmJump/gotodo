@@ -471,10 +471,10 @@
       '<div class="nl-two"><div><h4>地区別の件数</h4>'+C.districts.map(function(d,i){return '<div class="nl-bar"><span>'+esc(d[0])+'</span><i><u style="width:'+(d[1]/mx*100)+'%"'+(i===0?' class="hot"':'')+'></u></i><b>'+n(d[1])+'</b></div>';}).join('')+'<p class="nl-callout">'+esc(C.focus)+'</p></div>'
       +'<div><h4>種別 × 地区</h4><table class="nl-tbl"><thead><tr><th></th><th>練馬</th><th>光が丘</th><th>石神井</th><th>大泉</th><th>計</th></tr></thead><tbody>'+C.biz.map(function(r){return '<tr><th>'+esc(r[0])+'</th>'+r.slice(1).map(function(v){return '<td>'+v+'</td>';}).join('')+'<td><b>'+(r[1]+r[2]+r[3]+r[4])+'</b></td></tr>';}).join('')+'</tbody></table></div></div>');
     h+=sec('nl-map','08','連携したい医療機関の地図','チェックで表示を切り替え。住所から位置を取得して表示',
-      '<div class="nl-mapbox"><div class="nl-filter">'+'<details class="nl-add"><summary>＋ 医療機関・施設を追加</summary><form id="nlAdd"><label>名前<input name="n" required maxlength="80" placeholder="例：岡田医院"></label><label>住所<input name="a" required maxlength="120" placeholder="例：東京都練馬区関町北1-8-9"></label>'
-      +'<label>区分<select name="k"><option value="home">在宅クリニック・訪問診療</option><option value="hosp">基幹病院・後方支援</option><option value="care">介護・その他</option><option value="own">当社の拠点</option></select></label>'
+      '<div class="nl-mapbox"><div class="nl-filter">'+'<details class="nl-add"><summary>＋ 医療機関・施設を追加</summary><form id="nlAdd"><label>法人名<input name="c" maxlength="80" placeholder="例：医療法人社団 岡田医院"></label><label>施設名<input name="n" required maxlength="80" placeholder="例：岡田医院"></label><label>住所<input name="a" required maxlength="120" placeholder="例：東京都練馬区関町北1-8-9"></label>'
+      +'<label>区分<select name="k"><option value="jsk">慈誠会グループ</option><option value="home" selected>在宅クリニック・訪問診療</option><option value="hosp">基幹病院・後方支援</option><option value="care">介護・その他</option><option value="own">当社の拠点</option></select></label>'
       +'<label>訪問範囲（km・任意）<input name="r" type="number" min="0" max="30" step="0.5" placeholder="分かる場合のみ"></label><label>サイトのURL（任意）<input name="url" type="url" maxlength="300"></label><label>メモ（任意）<input name="note" maxlength="200" placeholder="例：訪問エリア、連携の状況"></label>'
-      +'<p class="nl-err" aria-live="polite"></p><button type="submit" class="btn primary">住所から位置を調べて追加</button></form></details>'+[['home','在宅クリニック・訪問診療'],['hosp','基幹病院・後方支援'],['care','介護・その他'],['own','当社の拠点']].map(function(g){var L2=nlAll().map(function(p,i){return p.k!==g[0]?'':'<label><input type="checkbox" data-nlpt="'+i+'" checked> <span class="dot '+p.k+'"></span>'+esc(p.n)+(p.x?'<button type="button" class="nl-del" data-nldel="'+esc(p.id)+'">削除</button>':'')+'<small>'+esc(p.note||p.a)+(p.url?' <a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイト</a>':'')+'</small></label>';}).join('');return L2?'<fieldset><legend>'+g[1]+'</legend>'+L2+'</fieldset>':'';}).join('')
+      +'<p class="nl-err" aria-live="polite"></p><button type="submit" class="btn primary">住所から位置を調べて追加</button></form></details>'+[['jsk','慈誠会グループ'],['home','在宅クリニック・訪問診療'],['hosp','基幹病院・後方支援'],['care','介護・その他'],['own','当社の拠点']].map(function(g){var L2=nlAll().map(function(p,i){return p.k!==g[0]?'':'<label><input type="checkbox" data-nlpt="'+i+'" checked> <span class="dot '+p.k+'"></span>'+esc(p.n)+(p.x?'<button type="button" class="nl-del" data-nldel="'+esc(p.id)+'">削除</button>':'')+'<small>'+(p.c?'<span class="nl-corp">'+esc(p.c)+'</span>':'')+(p.r?'<span class="nl-rad">半径'+p.r+'km（'+(p.m==='official'?'公式':'概算')+'）</span>':'')+esc(p.note||p.a)+(p.url?' <a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイト</a>':'')+'</small></label>';}).join('');return L2?'<fieldset><legend>'+g[1]+'</legend>'+L2+'</fieldset>':'';}).join('')
 
       +'<p class="nl-legend"><span class="lg off"></span>公式の訪問範囲　<span class="lg est"></span>概算の範囲（営業用）</p><p class="nl-mini">円の内側でも受け入れを保証するものではない。実際の訪問可否は各医療機関に確認する。</p></div><div id="nlMap" class="nl-mapc"></div></div>');
     var tot=[0,0,0];C.revenue.forEach(function(r){tot[0]+=r[1];tot[1]+=r[2];tot[2]+=r[3];});var rmx=Math.max.apply(null,C.revenue.map(function(r){return r[2];}));
@@ -499,7 +499,7 @@
     var f=e.target,err=f.querySelector('.nl-err'),bt=f.querySelector('button'),v=function(k){return (f.elements[k].value||'').trim();};
     err.textContent='';bt.disabled=true;
     nlGeocode(v('a')).then(function(ll){
-      return api('POST','/api/nlplaces',{n:v('n'),a:v('a'),k:v('k'),r:v('r'),url:v('url'),note:v('note'),lat:ll[0],lng:ll[1]});
+      return api('POST','/api/nlplaces',{c:v('c'),n:v('n'),a:v('a'),k:v('k'),r:v('r'),url:v('url'),note:v('note'),lat:ll[0],lng:ll[1]});
     },function(){throw {code:'geo'};}).then(function(){NLX=null;setStatus('地図に追加しました');rNerima();setTimeout(function(){var m=document.getElementById('nl-map');if(m)m.scrollIntoView();},300);})
     .catch(function(x){bt.disabled=false;err.textContent=x&&x.code==='geo'?'住所から位置を取れませんでした。都道府県から番地まで入れてください':'追加できませんでした。入力を確認して、もう一度お試しください';});
   });
@@ -529,11 +529,11 @@
     loadMapLibre(function(){
       if(!document.getElementById('nlMap'))return;
       var mlg=window.maplibregl, map;
-      try{map=new mlg.Map({container:'nlMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[139.645,35.752],zoom:10.6,attributionControl:{compact:true}});}catch(e){return fallback();}
+      try{map=new mlg.Map({container:'nlMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[139.64,35.755],zoom:11.3,attributionControl:{compact:true}});}catch(e){return fallback();}
       var tm=setTimeout(fallback,12000);
       map.on('error',function(e){if(!map.isStyleLoaded()&&e&&e.error&&/style|fetch|Failed/i.test(String(e.error.message||'')))fallback();});
-      map.addControl(new mlg.NavigationControl({showCompass:false}),'top-left');
-      var col={home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, items=[];
+      map.addControl(new mlg.NavigationControl({showCompass:false}),'top-left');map.addControl(new mlg.FullscreenControl(),'top-left');map.scrollZoom.enable();
+      var col={jsk:'#7A00E6',home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, items=[];
       map.on('load',function(){
         if(done){return;} clearTimeout(tm); done=true;
         map.getStyle().layers.forEach(function(l){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ja'],['get','name']]);}catch(e){}}});
@@ -542,9 +542,9 @@
         map.addLayer({id:'gsiphoto',type:'raster',source:'gsiphoto',layout:{visibility:'none'}},firstSym);
         nlAll().forEach(function(p,i){
           var ll=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]);
-          var dot=document.createElement('div');dot.className='nl-pin';dot.style.background=col[p.k];dot.title=p.n;
-          var pop=new mlg.Popup({offset:10,maxWidth:'260px'}).setHTML('<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':''));
-          var mk=new mlg.Marker({element:dot}).setLngLat([ll[1],ll[0]]).setPopup(pop).addTo(map);
+          var dot=document.createElement('div');dot.className='nl-pinw';dot.innerHTML='<i class="nl-pin" style="background:'+col[p.k]+'"></i><span>'+esc(p.n)+'</span>';dot.title=(p.c?p.c+' ':'')+p.n;
+          var pop=new mlg.Popup({offset:10,maxWidth:'260px'}).setHTML((p.c?'<small>'+esc(p.c)+'</small><br>':'')+'<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.r?'<br>訪問範囲：半径'+p.r+'km（'+(p.m==='official'?'公式':'概算')+'）':'')+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':''));
+          var mk=new mlg.Marker({element:dot,anchor:'left',offset:[-7,0]}).setLngLat([ll[1],ll[0]]).setPopup(pop).addTo(map);
           var it={mk:mk,ids:[]};
           var drawCircle=function(lat,lng){if(!p.r)return;var sid='c'+i;var data=nlCirclePoly(lat,lng,p.r);
             if(map.getSource(sid)){map.getSource(sid).setData(data);return;}
@@ -556,8 +556,8 @@
           if(!p.x&&!nlGeo[p.a])nlGeocode(p.a).then(function(g){nlGeo[p.a]=g;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}mk.setLngLat([g[1],g[0]]);drawCircle(g[0],g[1]);}).catch(function(){});
         });
         document.querySelectorAll('[data-nlpt]').forEach(function(cb){cb.addEventListener('change',function(){var it=items[+cb.dataset.nlpt];if(!it)return;if(cb.checked)it.mk.addTo(map);else it.mk.remove();it.ids.forEach(function(id){map.setLayoutProperty(id,'visibility',cb.checked?'visible':'none');});});});
-        var sw=document.createElement('div');sw.className='nl-mapsw';sw.innerHTML='<button type="button" aria-pressed="true" data-v="map">地図</button><button type="button" aria-pressed="false" data-v="photo">航空写真</button>';
-        sw.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var ph=b.dataset.v==='photo';map.setLayoutProperty('gsiphoto','visibility',ph?'visible':'none');sw.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
+        var sw=document.createElement('div');sw.className='nl-mapsw';sw.innerHTML='<button type="button" aria-pressed="true" data-v="map">地図</button><button type="button" aria-pressed="false" data-v="photo">航空写真</button><button type="button" class="nm" aria-pressed="true" data-nm>名前</button>';
+        sw.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-nm')){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));document.getElementById('nlMap').classList.toggle('nonames',!on);return;}var ph=b.dataset.v==='photo';map.setLayoutProperty('gsiphoto','visibility',ph?'visible':'none');sw.querySelectorAll('button[data-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
         document.getElementById('nlMap').appendChild(sw);
       });
     },fallback);
@@ -568,11 +568,11 @@
       if(nlMap){nlMap.remove();nlMap=null;}
       nlMap=L.map('nlMap',{scrollWheelZoom:false}).setView([35.752,139.645],11);
       L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(nlMap);
-      var col={home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, layers=[];
+      var col={jsk:'#7A00E6',home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, layers=[];
       nlAll().forEach(function(p,i){
         var g=L.layerGroup(), pos=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]);
-        var mk=L.circleMarker(pos,{radius:8,color:'#fff',weight:2,fillColor:col[p.k],fillOpacity:1}).bindPopup('<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':''));
-        mk.bindTooltip(esc(p.n),{direction:'top',offset:[0,-8]});mk.addTo(g);
+        var mk=L.circleMarker(pos,{radius:8,color:'#fff',weight:2,fillColor:col[p.k],fillOpacity:1}).bindPopup((p.c?'<small>'+esc(p.c)+'</small><br>':'')+'<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.r?'<br>訪問範囲：半径'+p.r+'km（'+(p.m==='official'?'公式':'概算')+'）':'')+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':''));
+        mk.bindTooltip(esc(p.n),{permanent:true,direction:'right',offset:[8,0],className:'nl-ltip'});mk.addTo(g);
         var ci=null;if(p.r){ci=L.circle(pos,{radius:p.r*1000,color:col[p.k],weight:2,fillOpacity:p.m==='official'?.06:.02,dashArray:p.m==='official'?null:'8 6'});ci.addTo(g);}
         g.addTo(nlMap);layers[i]={g:g,mk:mk,ci:ci};
         if(!p.x&&!nlGeo[p.a]){fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(p.a)).then(function(r){return r.json();}).then(function(j){
