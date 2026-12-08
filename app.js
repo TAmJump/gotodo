@@ -416,12 +416,12 @@
   /* ---------- NERIMA LINK プロジェクト（戦略ページ） ---------- */
   var NL=null, NLX=null, nlMap=null;
   function nlAll(){return NL.places.concat((NLX||[]).map(function(p){p.x=1;p.m=p.r?'estimate':'point';return p;}));}
-  var NLSEC=[['nl-why','課題'],['nl-how','仕組み'],['nl-team','体制'],['nl-member','会員'],['nl-price','料金'],['nl-comp','競合'],['nl-market','市場'],['nl-map','地図'],['nl-money','収益'],['nl-plan','計画'],['nl-rule','守ること']];
+  var NLSEC=[['nl-why','課題'],['nl-kake','区の事業'],['nl-gap','取りこぼし'],['nl-how','仕組み'],['nl-team','体制'],['nl-member','会員'],['nl-price','料金'],['nl-comp','競合'],['nl-market','市場'],['nl-map','地図'],['nl-money','収益'],['nl-plan','計画'],['nl-rule','守ること']];
   function rNerima(){
     if(!NL||!NLX){app.innerHTML='<p class="gempty">読み込み中…</p>';
       Promise.all([NL?Promise.resolve(null):api('GET','/api/pages/nerima-json'),api('GET','/api/nlplaces')]).then(function(r){if(r[0])NL=JSON.parse(r[0].html);NLX=r[1].places||[];if(view()==='nerima')rNerima();}).catch(function(e){if(e&&e.code==='unauthorized')return;app.innerHTML='<p class="gempty">資料を読み込めませんでした。少し時間をおいて、もう一度開いてください。</p>';});return;}
     var C=NL, n=function(x){return Number(x).toLocaleString('ja-JP');};
-    var sec=function(id,no,title,sub,body){return '<section class="nl-sec" id="'+id+'"><div class="nl-h"><span class="nl-no">'+no+'</span><h3>'+title+'</h3>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+body+'</section>';};
+    var secN=0, sec=function(id,no,title,sub,body){secN++;no=(secN<10?'0':'')+secN;return '<section class="nl-sec" id="'+id+'"><div class="nl-h"><span class="nl-no">'+no+'</span><h3>'+title+'</h3>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+body+'</section>';};
     var h='<div class="nl">';
     h+='<header class="nl-hero"><div class="nl-kick">NERIMA LINK PROJECT</div><h2>NERIMA LINK プロジェクト</h2><p class="nl-lead">'+esc(C.lead)+'</p>'
       +'<dl class="nl-tags">'+C.tags.map(function(t){return '<div><dt>'+esc(t[0])+'</dt><dd>'+esc(t[1])+'</dd></div>';}).join('')+'</dl></header>';
@@ -429,6 +429,29 @@
     h+='<nav class="nl-nav" aria-label="ページ内の移動">'+NLSEC.map(function(s){return '<a href="javascript:void 0" data-nljump="'+s[0]+'">'+s[1]+'</a>';}).join('')+'</nav>';
     h+=sec('nl-why','01','なぜやるのか','練馬区の公的サービスで受け止めきれない人がいる',
       '<div class="nl-why">'+C.why.map(function(w){return '<article><span>'+w.n+'</span><h4>'+esc(w.t)+'</h4><p>'+esc(w.d)+'</p></article>';}).join('')+'</div><p class="nl-callout">'+esc(C.why_note)+'</p>');
+    if(C.kake){var K=C.kake, rt=K.result.reduce(function(a,r){return a+r[1];},0);
+      h+=sec('nl-kake','','区の事業：ねりま架け橋プロジェクト','2026年4月から練馬区が始めた、身寄りの乏しい人への支援',
+        '<p class="nl-callout">'+esc(K.lead)+'</p>'
+        +'<div class="nl-facts">'+K.facts.map(function(f){return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span><em>'+esc(f[2])+'</em></div>';}).join('')+'</div>'
+        +'<div class="nl-two">'+K.programs.map(function(p){return '<article class="nl-prog"><div><em>'+esc(p.w)+'</em><span class="fee">'+esc(p.fee)+'</span></div><h4>'+esc(p.t)+'</h4><p>'+esc(p.d)+'</p></article>';}).join('')+'</div>'
+        +'<div class="nl-flow"><div class="f-top"><b>'+esc(K.flow.top[0])+'</b><small>'+esc(K.flow.top[1])+'</small></div><i class="f-v"></i>'
+        +'<div class="f-mid"><b>'+esc(K.flow.mid[0])+'</b><small>'+esc(K.flow.mid[1])+'</small></div><i class="f-split"></i>'
+        +'<div class="f-row"><div class="f-l"><b>'+esc(K.flow.left[0])+'</b><small>'+esc(K.flow.left[1])+'</small></div><div class="f-r"><b>'+esc(K.flow.right[0])+'</b><small>'+esc(K.flow.right[1])+'</small></div></div>'
+        +'<i class="f-v dash"></i><div class="f-ours"><b>'+esc(K.flow.ours[0])+'</b><small>'+esc(K.flow.ours[1])+'</small></div></div>'
+        +'<h4 class="nl-sub">そなえ・あんしん365 を使える人（8つすべてを満たす）</h4><ol class="nl-conds">'+K.conds.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ol>'
+        +'<h4 class="nl-sub">料金と預託金</h4><table class="nl-tbl l"><thead><tr><th>区分</th><th>内容</th><th>利用料</th><th>預託金</th></tr></thead><tbody>'+K.fees.map(function(f){return '<tr class="'+(f[0]==='非対応'?'ng':'')+'"><th>'+esc(f[0])+'</th><td>'+esc(f[1])+'</td><td>'+esc(f[2])+'</td><td>'+esc(f[3])+'</td></tr>';}).join('')+'</tbody></table>'
+        +'<details class="nl-more"><summary>区・社協のほかの支援制度</summary><table class="nl-tbl l"><tbody>'+K.other.map(function(o){return '<tr><th>'+esc(o[0])+'</th><td>'+esc(o[1])+'</td><td>'+esc(o[2])+'</td></tr>';}).join('')+'</tbody></table></details>');
+      h+=sec('nl-gap','','取りこぼされる人と、NERIMA LINK が受け持つところ','相談85件のうち、対象外が42件。審査を通ったのは2件',
+        '<div class="nl-stack">'+K.result.map(function(r){return '<i style="width:'+(r[1]/rt*100)+'%;background:'+r[2]+'" title="'+esc(r[0])+'"></i>';}).join('')+'</div>'
+        +'<div class="nl-stackl">'+K.result.map(function(r){return '<span><i style="background:'+r[2]+'"></i>'+esc(r[0])+' <b>'+r[1]+'件</b>（'+(r[1]/rt*100).toFixed(1)+'%）</span>';}).join('')+'</div>'
+        +'<div class="nl-two" style="margin-top:14px"><div><h4>対象外になった主な理由</h4><ul class="nl-chips r">'+K.reasons.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p class="nl-mini">'+esc(K.result_note)+'</p>'
+        +'<details class="nl-more"><summary>月別の相談件数（2026年4〜6月）と過去の相談者数</summary>'+K.monthly.map(function(m){return '<h5>'+esc(m[0])+'</h5><table class="nl-tbl"><thead><tr><th></th><th>4月</th><th>5月</th><th>6月</th><th>計</th></tr></thead><tbody>'+m[1].map(function(r,i){return '<tr><th>'+esc(K.monthly_rows[i])+'</th>'+r.map(function(v,j){return '<td>'+(j===3?'<b>'+v+'</b>':v)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';}).join('')
+        +'<h5>過去の相談者数（実人数）</h5><table class="nl-tbl"><thead><tr><th></th><th>終活相談全体</th><th>終身支援に類する相談</th></tr></thead><tbody>'+K.years.map(function(y){return '<tr><th>'+y[0]+'</th><td>'+y[1]+'</td><td>'+y[2]+'</td></tr>';}).join('')+'</tbody></table></details></div>'
+        +'<div><h4>区・社協と NERIMA LINK の違い</h4><div class="nl-cmp s"><div class="hd"><span></span><span>区・社協</span><span>NERIMA LINK</span></div>'+K.gap.map(function(r){return '<div><span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>';}).join('')+'</div></div></div>'
+        +'<h4 class="nl-sub">区と協定を結んだ民間の2団体（競合であり、連携先の候補）</h4><div class="nl-two">'+K.partners.map(function(p){return '<article class="nl-prog p"><h4><a href="'+esc(p.u)+'" target="_blank" rel="noopener">'+esc(p.n)+'</a></h4><p>'+esc(p.r)+'</p><details><summary>'+esc(p.mt)+'</summary><ul>'+p.m.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></details></article>';}).join('')+'</div><p class="nl-mini">'+esc(K.partner_note)+'</p>'
+        +'<div class="nl-two" style="margin-top:16px"><div><h4>区・社協との面談で聞くこと</h4><ul class="nl-list q">'+K.asks.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div><div><h4>窓口</h4><p class="nl-callout" style="margin-top:0">'+esc(K.window)+'</p>'
+        +'<p class="nl-src" style="border:0;margin-top:8px;padding-top:0">出典：'+K.sources.map(function(x){return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>';}).join('')+'</p></div></div>');
+    }
     h+=sec('nl-how','02','どう動くのか','平常時は無料の情報でつながり、必要なときに必要な契約だけ',
       '<ol class="nl-steps">'+C.steps.map(function(s){return '<li><span>'+s.n+'</span><b>'+esc(s.t)+'</b><p>'+esc(s.d)+'</p></li>';}).join('')+'</ol>'
       +'<div class="nl-hub"><div class="nl-side">'+C.hub.side.map(function(x){return '<div><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></div>';}).join('')+'</div>'
@@ -491,8 +514,35 @@
     var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=cb;s.onerror=function(){var m=document.getElementById('nlMap');if(m)m.innerHTML='<p class="gempty">地図を読み込めませんでした。左の一覧で所在地を確認できます。</p>';};document.head.appendChild(s);
   }
   var nlGeo={};try{nlGeo=JSON.parse(localStorage.getItem('todo-nlgeo')||'{}');}catch(e){}
+  var nlGKey;
   function nlMapInit(){
     var el=document.getElementById('nlMap');if(!el)return;
+    if(nlGKey===undefined){api('GET','/api/pages/gmaps-key').then(function(d){nlGKey=(d.html||'').trim();}).catch(function(){nlGKey='';}).then(nlMapInit);return;}
+    if(nlGKey){nlGoogle(el);return;}
+    nlLeaflet(el);
+  }
+  function nlGoogle(el){
+    var go=function(){
+      if(!document.getElementById('nlMap'))return;
+      var gm=google.maps, map=new gm.Map(document.getElementById('nlMap'),{center:{lat:35.752,lng:139.645},zoom:11,streetViewControl:false,fullscreenControl:true,mapTypeControl:true});
+      var col={home:'#0050FF',hosp:'#E6007E',care:'#00A040',own:'#FF7A00'}, layers=[], iw=new gm.InfoWindow();
+      nlAll().forEach(function(p,i){
+        var ll=p.x?[p.lat,p.lng]:(nlGeo[p.a]||[p.lat,p.lng]), pos={lat:ll[0],lng:ll[1]};
+        var mk=new gm.Marker({position:pos,map:map,title:p.n,icon:{path:gm.SymbolPath.CIRCLE,scale:8,fillColor:col[p.k],fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+        var html='<b>'+esc(p.n)+'</b><br>'+esc(p.a)+(p.note?'<br><small>'+esc(p.note)+'</small>':'')+(p.url?'<br><a href="'+esc(p.url)+'" target="_blank" rel="noopener">サイトを開く</a>':'');
+        mk.addListener('click',function(){iw.setContent(html);iw.open({anchor:mk,map:map});});
+        var ci=p.r?new gm.Circle({map:map,center:pos,radius:p.r*1000,strokeColor:col[p.k],strokeOpacity:p.m==='official'?.9:.6,strokeWeight:2,fillColor:col[p.k],fillOpacity:p.m==='official'?.06:.02}):null;
+        layers[i]={mk:mk,ci:ci};
+        if(!p.x&&!nlGeo[p.a])nlGeocode(p.a).then(function(g){nlGeo[p.a]=g;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}var q={lat:g[0],lng:g[1]};mk.setPosition(q);if(ci)ci.setCenter(q);}).catch(function(){});
+      });
+      document.querySelectorAll('[data-nlpt]').forEach(function(cb){cb.addEventListener('change',function(){var l=layers[+cb.dataset.nlpt];l.mk.setMap(cb.checked?map:null);if(l.ci)l.ci.setMap(cb.checked?map:null);});});
+    };
+    if(window.google&&window.google.maps)return go();
+    window.__nlg=go;
+    var s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(nlGKey)+'&language=ja&region=JP&callback=__nlg';s.async=true;
+    s.onerror=function(){nlGKey='';nlLeaflet(el);};document.head.appendChild(s);
+  }
+  function nlLeaflet(el){
     loadLeaflet(function(){
       if(!document.getElementById('nlMap'))return;
       if(nlMap){nlMap.remove();nlMap=null;}
