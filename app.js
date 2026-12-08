@@ -413,11 +413,11 @@
       try{await saveGoal(gsel,{tree:tree});closeNote();setStatus('目標を保存しました');await load();}catch(x){fail(x);}
     });
   }
-  /* ---------- 練馬区ご縁プロジェクト（社内資料） ---------- */
+  /* ---------- NERIMA LINK プロジェクト（社内資料） ---------- */
   var PAGES={'nerima-model':'事業モデル（戦略資料）','nerima-maps-spec':'地図の実装指示書（SE向け）'}, psel='nerima-model', pcache={};
   try{psel=localStorage.getItem('todo-psel')||psel;if(!PAGES[psel])psel='nerima-model';}catch(e){}
   function rNerima(){
-    app.innerHTML='<section class="proj"><h2>練馬区ご縁プロジェクト<small>練馬区で、本人確認済みの地域会員ネットワークと医療・介護・身元保証の連携をつくる事業モデル。社内限定の資料</small></h2>'
+    app.innerHTML='<section class="proj"><h2>NERIMA LINK プロジェクト<small>練馬区で、本人確認済みの地域会員ネットワークと医療・介護・身元保証の連携をつくる事業モデル。社内限定の資料</small></h2>'
       +'<div class="bsel" role="group" aria-label="資料">'+Object.keys(PAGES).map(function(k){return '<button type="button" data-psel="'+k+'" aria-pressed="'+(k===psel)+'">'+PAGES[k]+'</button>';}).join('')
       +' <button type="button" data-pnew>別タブで開く</button></div>'
       +'<div class="pframe" id="pframe"><p class="gempty">読み込み中…</p></div></section>';
