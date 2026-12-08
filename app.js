@@ -413,21 +413,90 @@
       try{await saveGoal(gsel,{tree:tree});closeNote();setStatus('目標を保存しました');await load();}catch(x){fail(x);}
     });
   }
-  /* ---------- NERIMA LINK プロジェクト（社内資料） ---------- */
-  var PAGES={'nerima-model':'事業モデル（戦略資料）','nerima-maps-spec':'地図の実装指示書（SE向け）'}, psel='nerima-model', pcache={};
-  try{psel=localStorage.getItem('todo-psel')||psel;if(!PAGES[psel])psel='nerima-model';}catch(e){}
+  /* ---------- NERIMA LINK プロジェクト（戦略ページ） ---------- */
+  var NL=null, nlMap=null;
+  var NLSEC=[['nl-why','課題'],['nl-how','仕組み'],['nl-team','体制'],['nl-member','会員'],['nl-price','料金'],['nl-comp','競合'],['nl-market','市場'],['nl-map','地図'],['nl-money','収益'],['nl-plan','計画'],['nl-rule','守ること']];
   function rNerima(){
-    app.innerHTML='<section class="proj"><h2>NERIMA LINK プロジェクト<small>練馬区で、本人確認済みの地域会員ネットワークと医療・介護・身元保証の連携をつくる事業モデル。社内限定の資料</small></h2>'
-      +'<div class="bsel" role="group" aria-label="資料">'+Object.keys(PAGES).map(function(k){return '<button type="button" data-psel="'+k+'" aria-pressed="'+(k===psel)+'">'+PAGES[k]+'</button>';}).join('')
-      +' <button type="button" data-pnew>別タブで開く</button></div>'
-      +'<div class="pframe" id="pframe"><p class="gempty">読み込み中…</p></div></section>';
-    showPage();
+    if(!NL){app.innerHTML='<p class="gempty">読み込み中…</p>';
+      api('GET','/api/pages/nerima-json').then(function(d){NL=JSON.parse(d.html);if(view()==='nerima')rNerima();}).catch(function(e){if(e&&e.code==='unauthorized')return;app.innerHTML='<p class="gempty">資料を読み込めませんでした。少し時間をおいて、もう一度開いてください。</p>';});return;}
+    var C=NL, n=function(x){return Number(x).toLocaleString('ja-JP');};
+    var sec=function(id,no,title,sub,body){return '<section class="nl-sec" id="'+id+'"><div class="nl-h"><span class="nl-no">'+no+'</span><h3>'+title+'</h3>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+body+'</section>';};
+    var h='<div class="nl">';
+    h+='<header class="nl-hero"><div class="nl-kick">NERIMA LINK PROJECT</div><h2>NERIMA LINK プロジェクト</h2><p class="nl-lead">'+esc(C.lead)+'</p>'
+      +'<dl class="nl-tags">'+C.tags.map(function(t){return '<div><dt>'+esc(t[0])+'</dt><dd>'+esc(t[1])+'</dd></div>';}).join('')+'</dl></header>';
+    h+='<div class="nl-metrics">'+C.metrics.map(function(m){return '<div><b>'+esc(m.v)+'<small>'+esc(m.u)+'</small></b><span>'+esc(m.l)+'</span><em>'+esc(m.s)+'</em></div>';}).join('')+'</div>';
+    h+='<nav class="nl-nav" aria-label="ページ内の移動">'+NLSEC.map(function(s){return '<a href="javascript:void 0" data-nljump="'+s[0]+'">'+s[1]+'</a>';}).join('')+'</nav>';
+    h+=sec('nl-why','01','なぜやるのか','練馬区の公的サービスで受け止めきれない人がいる',
+      '<div class="nl-why">'+C.why.map(function(w){return '<article><span>'+w.n+'</span><h4>'+esc(w.t)+'</h4><p>'+esc(w.d)+'</p></article>';}).join('')+'</div><p class="nl-callout">'+esc(C.why_note)+'</p>');
+    h+=sec('nl-how','02','どう動くのか','平常時は無料の情報でつながり、必要なときに必要な契約だけ',
+      '<ol class="nl-steps">'+C.steps.map(function(s){return '<li><span>'+s.n+'</span><b>'+esc(s.t)+'</b><p>'+esc(s.d)+'</p></li>';}).join('')+'</ol>'
+      +'<div class="nl-hub"><div class="nl-side">'+C.hub.side.map(function(x){return '<div><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></div>';}).join('')+'</div>'
+      +'<div class="nl-core"><b>'+esc(C.hub.center[0])+'</b><small>'+esc(C.hub.center[1])+'</small><small>'+esc(C.hub.center[2])+'</small></div>'
+      +'<div class="nl-around">'+C.hub.around.map(function(x){return '<div><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></div>';}).join('')+'</div></div>');
+    h+=sec('nl-team','03','誰が何をするのか','契約・責任・会計は法人ごとに分ける',
+      '<div class="nl-roles">'+C.roles.map(function(r){return '<div><em>'+esc(r.r)+'</em><b>'+esc(r.n)+'</b><p>'+esc(r.d)+'</p></div>';}).join('')+'</div>');
+    h+=sec('nl-member','04','会員になると何があるのか','個人も法人も、基本の登録は無料',
+      '<div class="nl-two"><div><h4>個人会員（無料）<small>本人確認済み</small></h4><ul class="nl-chips">'+C.personal.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>'
+      +'<div><h4>法人会員（無料）<small>法人番号・担当者を確認</small></h4><ul class="nl-chips c2">'+C.corporate.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div></div>');
+    h+=sec('nl-price','05','有料のサービスと料金案','使ったときだけ払う。料金は仮置き',
+      '<div class="nl-price">'+C.prices.map(function(p){return '<div><span>'+esc(p[0])+'</span><b class="'+(p[1]==='0円'?'free':'')+'">'+esc(p[1])+'</b></div>';}).join('')+'</div>');
+    h+=sec('nl-comp','06','区の終身サポートとの違い','行政の代わりではなく、対象外と足りない部分を受け持つ',
+      '<div class="nl-cmp"><div class="hd"><span></span><span>練馬区社協<br><small>そなえ・あんしん365</small></span><span>NERIMA LINK</span></div>'+C.compare.map(function(r){return '<div><span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>';}).join('')+'</div>');
+    var mx=Math.max.apply(null,C.districts.map(function(d){return d[1];}));
+    h+=sec('nl-market','07','どこから攻めるのか','練馬区の医療・介護資源 1,899件（令和7年度調査）',
+      '<div class="nl-two"><div><h4>地区別の件数</h4>'+C.districts.map(function(d,i){return '<div class="nl-bar"><span>'+esc(d[0])+'</span><i><u style="width:'+(d[1]/mx*100)+'%"'+(i===0?' class="hot"':'')+'></u></i><b>'+n(d[1])+'</b></div>';}).join('')+'<p class="nl-callout">'+esc(C.focus)+'</p></div>'
+      +'<div><h4>種別 × 地区</h4><table class="nl-tbl"><thead><tr><th></th><th>練馬</th><th>光が丘</th><th>石神井</th><th>大泉</th><th>計</th></tr></thead><tbody>'+C.biz.map(function(r){return '<tr><th>'+esc(r[0])+'</th>'+r.slice(1).map(function(v){return '<td>'+v+'</td>';}).join('')+'<td><b>'+(r[1]+r[2]+r[3]+r[4])+'</b></td></tr>';}).join('')+'</tbody></table></div></div>');
+    h+=sec('nl-map','08','連携したい医療機関の地図','チェックで表示を切り替え。住所から位置を取得して表示',
+      '<div class="nl-mapbox"><div class="nl-filter">'+[['home','在宅クリニック・訪問診療'],['hosp','基幹病院・後方支援'],['own','当社の拠点']].map(function(g){return '<fieldset><legend>'+g[1]+'</legend>'+C.places.map(function(p,i){return p.k!==g[0]?'':'<label><input type="checkbox" data-nlpt="'+i+'" checked> <span class="dot '+p.k+'"></span>'+esc(p.n)+'<small>'+esc(p.note)+'</small></label>';}).join('')+'</fieldset>';}).join('')
+      +'<p class="nl-legend"><span class="lg off"></span>公式の訪問範囲　<span class="lg est"></span>概算の範囲（営業用）</p><p class="nl-mini">円の内側でも受け入れを保証するものではない。実際の訪問可否は各医療機関に確認する。</p></div><div id="nlMap" class="nl-mapc"></div></div>');
+    var tot=[0,0,0];C.revenue.forEach(function(r){tot[0]+=r[1];tot[1]+=r[2];tot[2]+=r[3];});var rmx=Math.max.apply(null,C.revenue.map(function(r){return r[2];}));
+    h+=sec('nl-money','09','どれくらいの事業になるのか','標準ケースで年間 約'+n(tot[1])+'万円（複数法人の単純合計）',
+      '<div class="nl-two"><div><table class="nl-tbl r"><thead><tr><th>年間売上（万円）</th><th>小規模</th><th>標準</th><th>拡大</th></tr></thead><tbody>'+C.revenue.map(function(r){return '<tr><th>'+esc(r[0])+'<i class="nl-sp" style="width:'+(r[2]/rmx*100)+'%"></i></th><td>'+n(r[1])+'</td><td><b>'+n(r[2])+'</b></td><td>'+n(r[3])+'</td></tr>';}).join('')+'<tr class="sum"><th>合計</th><td>'+n(tot[0])+'</td><td><b>'+n(tot[1])+'</b></td><td>'+n(tot[2])+'</td></tr></tbody></table><p class="nl-mini">'+esc(C.rev_note)+'</p></div>'
+      +'<div><h4>会員ネットワークの試算<small>数字を変えると再計算</small></h4><div class="nl-calc">'+[['nm','個人会員数','30000'],['nr','年間の有料利用率（%）','5'],['nu','利用者1人の年間売上（円）','30000'],['nc','有料の法人契約数','100'],['nf','法人の月額（円）','10000']].map(function(f){return '<label>'+f[1]+'<input type="number" min="0" id="nl_'+f[0]+'" value="'+f[2]+'"></label>';}).join('')+'</div><div class="nl-res" id="nlRes"></div>'
+      +'<h4 style="margin-top:16px">GMSの運営体制（月額の増分費用）</h4><div class="nl-price">'+C.ops.map(function(o){return '<div><span>'+esc(o[0])+'</span><b>'+o[1]+'万円</b></div>';}).join('')+'</div><p class="nl-mini">'+esc(C.ops_note)+'</p></div></div>');
+    h+=sec('nl-plan','10','いつ、何をするのか','2027年末にモデルとして完成したかを判断する',
+      '<ol class="nl-time">'+C.timeline.map(function(t,i){return '<li class="'+(i===0?'now':'')+'"><em>'+esc(t.p)+'</em><b>'+esc(t.t)+'</b><p>'+esc(t.d)+'</p></li>';}).join('')+'</ol>'
+      +'<div class="nl-two"><div><h4>KPI</h4><table class="nl-tbl"><thead><tr><th></th><th>初年度</th><th>中期</th></tr></thead><tbody>'+C.kpi.map(function(k){return '<tr><th>'+esc(k[0])+'</th><td><b>'+esc(k[1])+'</b></td><td>'+esc(k[2])+'</td></tr>';}).join('')+'</tbody></table></div>'
+      +'<div><h4>最初に会う相手</h4><div class="nl-who">'+C.contacts.map(function(c){return '<div><b>'+esc(c[0])+'</b><small>'+esc(c[1])+'</small><p>'+esc(c[2])+'</p></div>';}).join('')+'</div></div></div>');
+    h+=sec('nl-rule','11','守ること・まだ決まっていないこと','',
+      '<div class="nl-two"><div><h4>守ること</h4><ul class="nl-list ok">'+C.rules.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div><div><h4>まだ確認できていないこと</h4><ul class="nl-list q">'+C.open.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div></div>'
+      +'<p class="nl-src">出典：'+C.sources.map(function(s){return '<a href="'+esc(s[1])+'" target="_blank" rel="noopener">'+esc(s[0])+'</a>';}).join('')+'<br>数値は2026年までの調査時点のもの。料金・売上・KPIは仮説で、実績ではない。</p>');
+    h+='</div>';
+    app.innerHTML=h;
+    nlCalc(); nlMapInit();
   }
-  function showPage(){
-    var box=document.getElementById('pframe');if(!box)return;
-    var put=function(html){var f=document.createElement('iframe');f.title=PAGES[psel];f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals');f.srcdoc=html;box.innerHTML='';box.appendChild(f);};
-    if(pcache[psel]){put(pcache[psel]);return;}
-    api('GET','/api/pages/'+psel).then(function(d){pcache[psel]=d.html;if(view()==='nerima')put(d.html);}).catch(function(e){if(e&&e.code==='unauthorized')return;box.innerHTML='<p class="gempty">資料を読み込めませんでした。少し時間をおいて、もう一度開いてください。</p>';});
+  function nlCalc(){
+    var v=function(k){var e=document.getElementById('nl_'+k);return e?Math.max(0,Number(e.value)||0):0;};var r=document.getElementById('nlRes');if(!r)return;
+    var a=v('nm')*Math.min(100,v('nr'))/100*v('nu'),b=v('nc')*v('nf')*12,f=function(x){return Math.round(x/10000).toLocaleString('ja-JP')+'万円';};
+    r.innerHTML='<div><span>個人</span><b>'+f(a)+'</b></div><div><span>法人</span><b>'+f(b)+'</b></div><div class="t"><span>年間合計</span><b>'+f(a+b)+'</b></div>';
+  }
+  function loadLeaflet(cb){
+    if(window.L)return cb();
+    var c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+    var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=cb;s.onerror=function(){var m=document.getElementById('nlMap');if(m)m.innerHTML='<p class="gempty">地図を読み込めませんでした。左の一覧で所在地を確認できます。</p>';};document.head.appendChild(s);
+  }
+  var nlGeo={};try{nlGeo=JSON.parse(localStorage.getItem('todo-nlgeo')||'{}');}catch(e){}
+  function nlMapInit(){
+    var el=document.getElementById('nlMap');if(!el)return;
+    loadLeaflet(function(){
+      if(!document.getElementById('nlMap'))return;
+      if(nlMap){nlMap.remove();nlMap=null;}
+      nlMap=L.map('nlMap',{scrollWheelZoom:false}).setView([35.752,139.645],11);
+      L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(nlMap);
+      var col={home:'#0050FF',hosp:'#E6007E',own:'#FF7A00'}, layers=[];
+      NL.places.forEach(function(p,i){
+        var g=L.layerGroup(), pos=nlGeo[p.a]||[p.lat,p.lng];
+        var mk=L.circleMarker(pos,{radius:8,color:'#fff',weight:2,fillColor:col[p.k],fillOpacity:1}).bindPopup('<b>'+esc(p.n)+'</b><br>'+esc(p.a)+'<br><small>'+esc(p.note)+'</small>');
+        mk.bindTooltip(esc(p.n),{direction:'top',offset:[0,-8]});mk.addTo(g);
+        var ci=null;if(p.r){ci=L.circle(pos,{radius:p.r*1000,color:col[p.k],weight:2,fillOpacity:p.m==='official'?.06:.02,dashArray:p.m==='official'?null:'8 6'});ci.addTo(g);}
+        g.addTo(nlMap);layers[i]={g:g,mk:mk,ci:ci};
+        if(!nlGeo[p.a]){fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(p.a)).then(function(r){return r.json();}).then(function(j){
+          if(!j||!j[0])return;var c=j[0].geometry.coordinates,ll=[c[1],c[0]];nlGeo[p.a]=ll;try{localStorage.setItem('todo-nlgeo',JSON.stringify(nlGeo));}catch(e){}
+          mk.setLatLng(ll);if(ci)ci.setLatLng(ll);}).catch(function(){});}
+      });
+      document.querySelectorAll('[data-nlpt]').forEach(function(cb){cb.addEventListener('change',function(){var l=layers[+cb.dataset.nlpt];if(cb.checked)l.g.addTo(nlMap);else nlMap.removeLayer(l.g);});});
+      setTimeout(function(){nlMap.invalidateSize();},100);
+    });
   }
   function rProfit(){
     var gs=sortedGroups(), cnt={none:0,prep:0,revenue:0,profit:0};
@@ -530,8 +599,7 @@
     var mb=e.target.closest('[data-month]'); if(mb){calMonth=pd(mb.getAttribute('data-month')+'-01');render();}
   });
   app.addEventListener('click',function(e){
-    var ps=e.target.closest('[data-psel]');if(ps){psel=ps.dataset.psel;try{localStorage.setItem('todo-psel',psel);}catch(x){}render();return;}
-    if(e.target.closest('[data-pnew]')){var html=pcache[psel];if(!html)return;var u=URL.createObjectURL(new Blob([html],{type:'text/html'}));window.open(u,'_blank','noopener');setTimeout(function(){URL.revokeObjectURL(u);},60000);return;}
+    var nj=e.target.closest('[data-nljump]');if(nj){e.preventDefault();var t=document.getElementById(nj.dataset.nljump);if(t)t.scrollIntoView({behavior:'smooth',block:'start'});return;}
     var gs=e.target.closest('[data-gsel]');if(gs){gsel=gs.dataset.gsel;try{localStorage.setItem('todo-gsel',gsel);}catch(x){}render();return;}
     if(e.target.closest('[data-gedit]')){gEdit=!gEdit;render();return;}
     var gpz=e.target.closest('[data-gperson]');if(gpz&&canWrite){e.preventDefault();openPerson(gpz.dataset.gperson,gpz);return;}
@@ -562,6 +630,7 @@
   });
   document.getElementById('addTask').addEventListener('click',function(){openEdit(null);});
   ['fgroup','fq'].forEach(function(id){document.getElementById(id).addEventListener('input',render);});
+  app.addEventListener('input',function(e){if(e.target.id&&e.target.id.indexOf('nl_')===0)nlCalc();});
   var hide=document.getElementById('hide');
   try{if(localStorage.getItem('todo-hide')==='1'){hide.checked=true;app.classList.add('hideDone');}}catch(e){}
   hide.addEventListener('change',function(){app.classList.toggle('hideDone',hide.checked);try{localStorage.setItem('todo-hide',hide.checked?'1':'0');}catch(e){}});
