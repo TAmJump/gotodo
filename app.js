@@ -31,7 +31,7 @@
       if(q&&((t.t||'')+' '+(t.n||'')+' '+(t.owner||'')).toLowerCase().indexOf(q)<0)return false; return true;
     }).sort(function(a,b){return (a.d||'').localeCompare(b.d||'')||(a.o||0)-(b.o||0);});
   }
-  function view(){var h=(location.hash||'').slice(1);return ['list','gantt','calendar','goal','nerima','profit','log'].indexOf(h)>=0?h:'list';}
+  function view(){var h=(location.hash||'').slice(1);return ['list','gantt','calendar','goal','nerima','profit','log','map'].indexOf(h)>=0?h:'list';}
   function render(){
     var all=Object.keys(tasks).length, done=Object.keys(tasks).filter(function(k){return tasks[k].done;}).length;
     document.getElementById('ovbar').style.width=(all?done/all*100:0)+'%';
@@ -42,8 +42,8 @@
     fg.value=cur;
     document.getElementById('addTask').disabled=!canWrite||!sortedGroups().length;
     if(!sortedGroups().length){app.innerHTML='<div class="empty">まだ事業とタスクが登録されていません。データが登録されると、ここに一覧が表示されます。</div>';return;}
-    var tl=document.querySelector('.tools');if(tl)tl.style.display=(view()==='goal'||view()==='nerima')?'none':'';
-    ({list:rList,gantt:rGantt,calendar:rCal,goal:rGoal,nerima:rNerima,profit:rProfit,log:rLog})[view()]();
+    var tl=document.querySelector('.tools');if(tl)tl.style.display=(view()==='goal'||view()==='nerima'||view()==='map')?'none':'';
+    ({list:rList,gantt:rGantt,calendar:rCal,goal:rGoal,nerima:rNerima,profit:rProfit,log:rLog,map:rMap})[view()]();
   }
   function taskLi(t){
     var st=state(t);
@@ -413,6 +413,18 @@
       try{await saveGoal(gsel,{tree:tree});closeNote();setStatus('目標を保存しました');await load();}catch(x){fail(x);}
     });
   }
+  /* ---------- 地図（Google マイマップ。URLはログイン後にだけ取得） ---------- */
+  var SMAP=null;
+  function rMap(){
+    if(!SMAP){app.innerHTML='<p class="gempty">地図を読み込んでいます。</p>';
+      api('GET','/api/pages/staff-map').then(function(r){SMAP=JSON.parse(r.html);if(view()==='map')rMap();}).catch(function(e){if(e&&e.code==='unauthorized')return;app.innerHTML='<p class="gempty">地図が未設定です。</p>';});return;}
+    var ok=function(u){return /^https:\/\/www\.google\.com\/maps\/d\//.test(u);};
+    var h='<div class="smap"><div class="smap-h"><h2>'+esc(SMAP.title||'地図')+'</h2>'+(ok(SMAP.edit||'')?'<a href="'+esc(SMAP.edit)+'" target="_blank" rel="noopener">マイマップで開く（編集）</a>':'')+'</div>';
+    h+=ok(SMAP.embed||'')?'<iframe src="'+esc(SMAP.embed)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="'+esc(SMAP.title||'地図')+'"></iframe>':'<p>地図のURLが正しくありません。</p>';
+    if(SMAP.note)h+='<p>'+esc(SMAP.note)+'</p>';
+    app.innerHTML=h+'</div>';
+  }
+
   /* ---------- NERIMA LINK プロジェクト（戦略ページ） ---------- */
   var NL=null, NLX=null, NLM={}, nlMap=null, NLMAP=null;
   function nlAll(){return NL.places.concat((NLX||[]).map(function(p){p.x=1;p.m=p.r?'estimate':'point';return p;}));}
